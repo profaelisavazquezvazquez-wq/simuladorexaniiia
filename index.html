@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Simulador EXANI II 2026</title>
+  <style>
+    body { font-family: Arial; padding: 20px; text-align:center; }
+    .timer { font-size: 22px; font-weight: bold; color: red; }
+    .question { margin-bottom: 15px; text-align:left; }
+    button { padding: 10px; margin-top: 20px; }
+    .wrong { color: red; }
+    img { width:150px; margin-bottom:10px; }
+  </style>
+</head>
+<body>
+
+<!-- 🖼️ LOGO -->
+<img src="logo2x2.png" alt="Maestra Elisa Vázquez Vázquez.">
+
+<h1>Simulador EXANI II 2026</h1>
+
+<label>Nombre del alumno:</label>
+<input type="text" id="nombre" placeholder="Escribe tu nombre" />
+
+<div class="timer" id="timer">Tiempo: 60:00</div>
+
+<form id="quizForm"></form>
+
+<button onclick="submitExam()">Finalizar</button>
+
+<h2 id="result"></h2>
+<div id="errores"></div>
+
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-firestore.js"></script>
+
+<script>
+
+const firebaseConfig = {
+  apiKey: "AIzaSyCoO0dCzYtlfRn_fjtcYoz5Hbk9V5Nle2c",
+  authDomain: "simulador-exani.firebaseapp.com",
+  projectId: "simulador-exani"
+};
+firebase.initializeApp(firebaseConfig);
+const db = firebase.firestore();
+
+const banco = [
+  /* ===== MATEMÁTICAS ===== */
+
+{area:'Matematicas', q:'Una persona mide la longitud de la sombra un poste cuando la luz directa del sol forma un ángulo de 35° con respecto al piso, a una distancia de 7 Mts. ¿Cuál es la altura del poste? Considere sen 35° = 0.57, cos 35° = 0.82, tan 35° = 0.70.', options:['3.9 m','4.9 m','5.7 m'], correct:1},
+
+{area:'Matematicas', q:'Calcula el valor de x tomando en cuenta que: BA/BC = ED/EC (ver imagen)',img:'triangulo.png', options:['8','18','63'], correct:0},
+
+{area:'Matematicas', q:'Identifique la inecuación que describe el siguiente fenómeno. Una persona debe tomar por lo menos 2 L de agua al día para mantenerse hidratada.', options:['x=2','x≥2','x≤2'], correct:1},
+
+{area:'Matematicas', q:'¿Qué expresión es equivalente a 100(a+b)(a+b)?', options:['(10a+b)^2','(100a+100b)^2','(10a+10b)^2'], correct:2},
+
+{area:'Matematicas', q:'Identifique el punto (x, y, z) que satisface el Sistema de ecuaciones 3x3, 10x−6y−2z=2 , 2x+8y−12z=−2, 4x+6y+8z=18', options:['(1,1,1)','(1,1,-1)','(1,-1,1)'], correct:0},
+
+{area:'Matematicas', q:'Seleccione el conjunto de datos cuya desviación estándar es mayor', options:['{46,46,47,47,48,48,49,49}','{48,48,48,48,49,49,49,49}','{48,48,48,49,49,49,50,50}'], correct:0},
+
+{area:'Matematicas', q:'Seleccione el valor numérico que debe colocarse en el recuadro de la potencia. La expresión (((a2)3)5 se puede escribir como ((a)3)□', options:['7','10','32'], correct:1},
+
+{area:'Matematicas', q:'Si se pagaron $716 por una camisa a la que se le aplicó 10% de descuento, ¿cuál era su precio original?', options:['787.60','795.55','726'], correct:1},
+
+/* ===== REDACCIÓN ===== */
+
+{area:'Español', q:'¿Qué opción presenta un uso correcto de los paréntesis dentro de la estructura de la oración?', options:['Muchos científicos han debatido sobre el concepto de inteligencia artificial (IA), en especial sobre sus riesgos éticos.','El informe detalló las consecuencias del calentamiento global, (que incluye el aumento del nivel del mar y fenómenos extremos).','Durante la entrevista, la presentadora mencionó que [el presidente] planea nuevas reformas económicas.'], correct:0},
+
+{area:'Español', q:'Elija la oración que está acentuada correctamente.', options:['El análisis se presentará en la proxÍma reunión del consejo académico.','La música clásica estimula ciertas áreas del cerebro vinculadas al aprendizaje.','Todos los trámites deberán realizarse en línea antes del miercoles.'], correct:1},
+
+{area:'Español', q:'Seleccione el texto que tiene la puntuación correcta.', options:['Mi participación en el debate fue un desastre, olvidé el texto, tartamudeé…. No quiero hablar más del tema.','Me da mucho coraje… Mejor no me digas quiénes fueron los ganadores del concurso de poesía.','Me siento motivado, con muchas ideas y tengo todo listo, pluma, papel, etc… Mi novela será un éxito.'], correct:1},
+
+{area:'Español', q:'Elija la opción que complete correctamente la siguiente oración. La destre_a del cirujano fue fundamental para el é_ito de la compleja operación, lo que generó confian_a en los pa_ientes.', options:['z-x-z-c','s-x-z-c','z-x-z-s'], correct:0},
+
+{area:'Español', q:'Identifique el fragmento escrito correctamente.', options:['Mi abuela se puso suceptible luego de su cumpleaños.','El comité evaluó con detalle cada propuesta, resaltando la excelencia académica y el compromiso social.','Al evento asistieron más de docientas personas.'], correct:1},
+
+{area:'Español', q:'Antónimo de demoledora', options:['constructiva','débil','irónica'], correct:0},
+
+{area:'Español', q:'¿Cuál opción está escrita correctamente?', options:['La mayoría de estos animales es muy lento.','Un grupo de ciudadanos expresaron sus opinión durante la conferencia.','Cantidad de asistentes ocuparon todos los asientos del auditorio.'], correct:0},
+
+{area:'Español', q:'En una revista digital enfocada en la salud felina, una veterinaria publicará su opinión sobre el aumento de enfermedades respiratorias en gatos domésticos.¿Qué texto se adecua a la situación comunicativa?', options:['Últimamente hemos visto muchos casos de gatos con problemas respiratorios. Algunos dejan de comer, se ocultan, tienen moquillo o los ojos muy inflamados. No sabemos con certeza si es un virus nuevo, si lo traen de la calle o si es por el cambio de clima. Lo cierto es que se están enfermando más seguido y los cuidadores deben estar atentos.', 'Dueños de gatos, les hablo con toda franqueza: muchos de ustedes no revisan a sus mascotas hasta que ya están muy mal. Están estornudando, con lagañas, decaídos, y aun así esperan días o buscan remedios caseros en internet. ¡No esperen a que sea tarde! Llévenlos al veterinario, no se vale dejarlos sufrir así.','Los dueños de gatos deben estar más atentos a los síntomas respiratorios como estornudos frecuentes, ojos llorosos y fatiga. Estas señales pueden indicar rinotraqueítis felina, una enfermedad viral que, de no tratarse, puede complicarse gravemente. Es fundamental fomentar la vacunación y las visitas periódicas al veterinario para prevenir contagios.'], correct:2},
+
+/* ===== MATEMÁTICAS 2 ===== */
+
+{area:'Matematicas', q:'¿Qué expresión es equivalente a 1(a-b)(a-b)(16)', options:['(4a+4b)^2','(a-16b)^2','(4a-4b)^2'], correct:2}
+];
+
+function renderExamen(){
+  let form = document.getElementById('quizForm');
+  banco.forEach((p,i)=>{
+      let html = `<div class='question'><p>${i+1}. ${p.q}</p>`;
+if(p.img){
+  html += `<img src="${p.img}" style="max-width:300px;"><br>`;
+}
+
+    p.options.forEach((opt,j)=>{
+      html += `<label><input type='radio' name='q${i}' value='${j}'> ${opt}</label><br>`;
+    });
+    html += `</div>`;
+    form.innerHTML += html;
+  });
+}
+
+// ⏱️ TIMER
+let timeLeft = 20*60;
+const timerEl = document.getElementById('timer');
+
+const countdown = setInterval(()=>{
+  let m = Math.floor(timeLeft/60);
+  let s = timeLeft%60;
+  timerEl.textContent = `Tiempo: ${m}:${s<10?'0':''}${s}`;
+
+  if(timeLeft<=0){
+    clearInterval(countdown);
+    submitExam();
+  }
+  timeLeft--;
+},1000);
+
+async function submitExam(){
+  const nombre = document.getElementById('nombre').value.trim();
+  if(!nombre) return alert('Escribe tu nombre');
+
+  clearInterval(countdown);
+
+  let score=0;
+  let erroresHTML = '<h3>Comparación de respuestas:</h3>';
+
+  banco.forEach((p,i)=>{
+    let sel = document.querySelector(`input[name='q${i}']:checked`);
+
+    let user = sel ? p.options[parseInt(sel.value)] : 'Sin responder';
+    let correct = p.options[p.correct];
+
+    if(sel && parseInt(sel.value)===p.correct){
+      score++;
+    } else {
+      erroresHTML += `<p class='wrong'>Pregunta ${i+1}<br>Tu respuesta: ${user}<br>Correcta: ${correct}</p>`;
+    }
+  });
+
+  let total = banco.length;
+  let porcentaje = ((score/total)*100).toFixed(2);
+  let puntaje = Math.round(700 + (porcentaje/100)*600);
+
+  await db.collection('resultados').add({
+    nombre, score, total, porcentaje, puntaje, fecha:new Date()
+  });
+
+  document.getElementById('result').innerHTML = `
+    Alumno: ${nombre}<br>
+    Aciertos: ${score}/${total}<br>
+    Incorrectas: ${total-score}<br>
+    Puntaje: ${puntaje}
+  `;
+
+  document.getElementById('errores').innerHTML = erroresHTML;
+}
+
+renderExamen();
+
+</script>
+
+</body>
+</html>
